@@ -3,7 +3,7 @@
 # Single line: Model | tokens | %used | %remain | think | 5h bar @reset | 7d bar @reset | extra
 
 set -f  # disable globbing
-VERSION="1.6.0"
+VERSION="1.7.0"
 
 # CLI flags (handled before stdin read so they don't block on `cat`)
 case "$1" in
@@ -92,8 +92,16 @@ current=$(( input_tokens + cache_create + cache_read ))
 used_tokens=$(format_tokens $current)
 total_tokens=$(format_tokens $size)
 
-if [ "$size" -gt 0 ]; then
-    pct_used=$(( current * 100 / size ))
+# The percentage counts against the auto-compact limit when one is set, else against the model's window
+limit="$CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+if ! [[ "$limit" =~ ^[0-9]+$ ]]; then
+    model_id=$(echo "$input" | jq -r '.model.id // empty')
+    limit=$(jq -r --arg m "${model_id%%\[*}" 'if .autoCompactEnabled == false then empty else .modelSettings[$m].autoCompactWindow // .autoCompactWindow | numbers end' "$claude_config_dir/settings.json" 2>/dev/null)
+fi
+[ "${limit:-0}" -gt 0 ] && [ "$limit" -lt "$size" ] || limit=$size
+
+if [ "$limit" -gt 0 ]; then
+    pct_used=$(( current * 100 / limit ))
 else
     pct_used=0
 fi
