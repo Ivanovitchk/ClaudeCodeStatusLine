@@ -3,7 +3,7 @@
 # Single line: Model | tokens | %used | %remain | think | 5h bar @reset | 7d bar @reset | extra
 
 set -f  # disable globbing
-VERSION="1.7.0"
+VERSION="1.7.1"
 
 # CLI flags (handled before stdin read so they don't block on `cat`)
 case "$1" in
@@ -96,9 +96,13 @@ total_tokens=$(format_tokens $size)
 limit="$CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 if ! [[ "$limit" =~ ^[0-9]+$ ]]; then
     model_id=$(echo "$input" | jq -r '.model.id // empty')
-    limit=$(jq -r --arg m "${model_id%%\[*}" 'if .autoCompactEnabled == false then empty else .modelSettings[$m].autoCompactWindow // .autoCompactWindow | numbers end' "$claude_config_dir/settings.json" 2>/dev/null)
+    limit=$(jq -r --arg m "${model_id%%\[*}" 'if .autoCompactEnabled == false then "off" else .modelSettings[$m].autoCompactWindow // .autoCompactWindow // "auto" end' "$claude_config_dir/settings.json" 2>/dev/null)
 fi
-[ "${limit:-0}" -gt 0 ] && [ "$limit" -lt "$size" ] || limit=$size
+case "$limit" in
+    off) limit=$size ;;
+    ""|*[!0-9]*) limit=$size; [ "$size" -ge 1000000 ] && limit=400000 ;;  # "auto" is 400k on models with a 1M window
+esac
+[ "$limit" -gt 0 ] && [ "$limit" -lt "$size" ] || limit=$size
 
 if [ "$limit" -gt 0 ]; then
     pct_used=$(( current * 100 / limit ))

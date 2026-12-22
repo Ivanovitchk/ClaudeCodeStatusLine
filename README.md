@@ -12,7 +12,7 @@ A custom status line for [Claude Code](https://claude.com/claude-code) that disp
 |---------|-------------|
 | **Model** | Current model name (e.g., Opus 4.7) |
 | **CWD@Branch** | Current folder name, git branch, and file changes (+/-) |
-| **Tokens** | Used context tokens (% of the auto-compact limit when one is set, else of the context window) |
+| **Tokens** | Used context tokens (% of the auto-compact limit, which is 400k on `auto` for models with a 1M window; with auto-compact off, of the context window) |
 | **Effort** | Reasoning effort level (low, med, high, xhigh) |
 | **5h** | 5-hour rate limit usage percentage and reset time |
 | **7d** | 7-day rate limit usage percentage and reset time |
